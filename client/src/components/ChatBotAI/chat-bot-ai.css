@@ -1,7 +1,7 @@
 #chatbot-wrapper {
   position: fixed;
   right: 2rem;
-  bottom: 2rem;
+  bottom: 6rem;
   width: 20rem;
   min-height: 25rem;
   background: white;
@@ -11,6 +11,7 @@
   flex-direction: column;
   overflow: hidden;
   box-shadow: 5px 5px 10px 2px rgba(0, 0, 0, 0.3);
+  transition: 0.1s;
 }
 
 .chatbot-header {
@@ -108,4 +109,5 @@
   border: 1px solid black;
   border-radius: 100%;
   cursor: pointer;
+  transition: 0.1s;
 }
