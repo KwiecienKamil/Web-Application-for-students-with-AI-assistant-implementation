@@ -1,33 +1,17 @@
+require("../config/loadEnv");
+
 const express = require("express");
-const mysql = require("mysql2");
 const bodyParser = require("body-parser");
 const cors = require("cors");
-require("dotenv").config();
+const { corsOptions } = require("../config/cors");
+const db = require("../config/mysql");
 const nodemailer = require("nodemailer");
 const cron = require("node-cron");
 const app = express();
 const validator = require("validator");
 const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
 const { OpenAI } = require("openai");
-const supabase = require("./lib/supabaseClient");
-
-const db = mysql.createPool({
-  connectionLimit: 10,
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_DATABASE,
-});
-
-db.getConnection((err, connection) => {
-  if (err) {
-    console.error("Nie udało się połączyć z bazą:", err.message);
-    process.exit(1);
-  }
-  console.log("Połączono z bazą danych");
-  connection.release();
-});
+const supabase = require("../lib/supabaseClient");
 
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2022-08-01",
@@ -112,13 +96,6 @@ app.post(
 );
 
 app.use(bodyParser.json());
-
-const corsOptions = {
-  origin: process.env.FRONTEND_URL,
-  methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
-  credentials: true,
-};
-
 app.use(cors(corsOptions));
 
 // Stripe
@@ -728,8 +705,6 @@ app.post("/quiz-result", requireAuth, (req, res) => {
 
 app.get("/quiz-results", requireAuth, (req, res) => {
   const supabaseId = req.user.id;
-
-  console.log("Logged in user ID:", supabaseId);
 
   db.query(
     `SELECT * FROM quiz_results WHERE user_id = ?`,
