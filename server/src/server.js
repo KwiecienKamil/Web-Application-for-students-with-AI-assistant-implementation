@@ -1,4 +1,5 @@
 require("../config/loadEnv");
+require("../lib/supabaseClient");
 
 const express = require("express");
 const bodyParser = require("body-parser");
@@ -9,13 +10,8 @@ const nodemailer = require("nodemailer");
 const cron = require("node-cron");
 const app = express();
 const validator = require("validator");
-const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
-const { OpenAI } = require("openai");
-const supabase = require("../lib/supabaseClient");
-
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2022-08-01",
-});
+const stripe = require("../config/stripe");
+const openai = require("../config/openai");
 
 const activatePremium = async (paymentIntent) => {
   const userId = paymentIntent.metadata?.userId;
@@ -729,9 +725,9 @@ app.get("/quiz-result-details/:quizResultId", requireAuth, (req, res) => {
   );
 });
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// const openai = new OpenAI({
+//   apiKey: process.env.OPENAI_API_KEY,
+// });
 
 app.post("/generate-quiz", async (req, res) => {
   const { text } = req.body;
