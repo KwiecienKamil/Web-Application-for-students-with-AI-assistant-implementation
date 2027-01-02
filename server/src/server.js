@@ -8,57 +8,21 @@ const { corsOptions } = require("../config/cors");
 const db = require("../config/mysql");
 const app = express();
 const validator = require("validator");
-const stripe = require("../config/stripe");
 const openai = require("../config/openai");
-const {
-  router: stripeWebhookRouter,
-  activatePremium,
-} = require("./routes/stripeWebhook.routes");
+const { router: stripeWebhookRouter } = require("./routes/stripeWebhook.routes");
 const {
   router: emailRouter,
   startExamReminderCron,
 } = require("./routes/email.routes");
+const { router: paymentsRouter } = require("./routes/payments.routes");
 
 app.use(stripeWebhookRouter);
 
 app.use(bodyParser.json());
 app.use(cors(corsOptions));
 app.use(emailRouter);
+app.use(paymentsRouter);
 startExamReminderCron();
-
-// Stripe
-
-app.get("/config", (req, res) => {
-  res.send({
-    publishableKey: process.env.STRIPE_PUBLISHABLE_KEY,
-  });
-});
-
-app.post("/create-payment-intent", async (req, res) => {
-  const { userId } = req.body;
-
-  if (!userId) {
-    return res.status(400).json({ error: "Brak userId w żądaniu" });
-  }
-
-  try {
-    const paymentIntent = await stripe.paymentIntents.create({
-      currency: "pln",
-      amount: 3999,
-      payment_method_types: ["card", "blik", "p24"],
-      metadata: {
-        userId,
-      },
-    });
-    res.send({ clientSecret: paymentIntent.client_secret });
-  } catch (error) {
-    return res.status(400).send({
-      error: {
-        message: error.message,
-      },
-    });
-  }
-});
 
 const requireAuth = require("../middleware/requireAuth");
 
@@ -108,32 +72,6 @@ const sendUserResponse = (supabaseId, res, statusCode = 200) => {
     res.status(statusCode).json(formatUserResponse(rows[0]));
   });
 };
-
-app.post("/confirm-payment", requireAuth, async (req, res) => {
-  const { paymentIntentId } = req.body;
-
-  if (!paymentIntentId) {
-    return res.status(400).json({ error: "Brak paymentIntentId w żądaniu" });
-  }
-
-  try {
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-
-    if (paymentIntent.status !== "succeeded") {
-      return res.status(400).json({ error: "Płatność nie została zakończona" });
-    }
-
-    if (paymentIntent.metadata?.userId !== req.user.id) {
-      return res.status(403).json({ error: "Brak dostępu do tej płatności" });
-    }
-
-    await activatePremium(paymentIntent);
-    res.json({ success: true });
-  } catch (error) {
-    console.error("confirm-payment error:", error.message);
-    res.status(500).json({ error: "Błąd potwierdzania płatności" });
-  }
-});
 
 app.post("/save-user", requireAuth, (req, res) => {
   const { email, name, picture, is_beta_tester } = req.body;
