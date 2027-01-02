@@ -9,7 +9,9 @@ const db = require("../config/mysql");
 const app = express();
 const validator = require("validator");
 const openai = require("../config/openai");
-const { router: stripeWebhookRouter } = require("./routes/stripeWebhook.routes");
+const {
+  router: stripeWebhookRouter,
+} = require("./routes/stripeWebhook.routes");
 const {
   router: emailRouter,
   startExamReminderCron,
@@ -177,17 +179,6 @@ app.post("/exams", requireAuth, (req, res) => {
     },
   );
 });
-
-// app.get("/exams/:user_id", (req, res) => {
-// 	const userId = req.params.user_id;
-
-// 	db.query("SELECT * FROM exams WHERE user_id = ?", [userId], (err, rows) => {
-// 		if (err) {
-// 			return res.status(500).json({ error: err.message });
-// 		}
-// 		res.json(rows);
-// 	});
-// });
 
 app.delete("/exams/:id", requireAuth, (req, res) => {
   const examId = req.params.id;
@@ -515,10 +506,6 @@ app.get("/quiz-result-details/:quizResultId", requireAuth, (req, res) => {
     },
   );
 });
-
-// const openai = new OpenAI({
-//   apiKey: process.env.OPENAI_API_KEY,
-// });
 
 app.post("/generate-quiz", async (req, res) => {
   const { text } = req.body;
